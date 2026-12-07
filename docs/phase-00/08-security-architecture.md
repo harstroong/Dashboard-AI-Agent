@@ -37,6 +37,17 @@ publikasi, kredensial. Perubahan itu tetap di jalur studio dengan persetujuan ow
 **Header web.** CSP ketat (`default-src 'self'`), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
 `X-Content-Type-Options: nosniff`, cookie `Secure; HttpOnly; SameSite=Strict` (bila ada).
 
+## 2b. Kredensial per adapter (prinsip: read-only, berumur pendek, bisa dicabut per brand)
+| Adapter | Kredensial | Izin | Disimpan |
+|---|---|---|---|
+| GitHub (discovery, runtime, state) | GitHub App "Harstroong HQ" → token instalasi 1 jam | Actions: read, Contents: read, Metadata: read | Private key App = Worker secret |
+| Webhook GitHub | Secret webhook App | Verifikasi `X-Hub-Signature-256` | Worker secret |
+| Claude Managed Agents | API key **terpisah** khusus HQ di workspace brand | Key Anthropic tidak read-only → kode HQ hanya mengizinkan GET `sessions`/`agents` (allowlist), spend limit workspace | `studio_credentials` terenkripsi |
+| Webhook Managed Agents | Signing secret `whsec_` | Verifikasi HMAC-SHA256 | terenkripsi |
+| n8n | API key n8n (scope minimal bila tersedia) | executions/workflows read | terenkripsi |
+| Brand gateway / HCP | HMAC per brand + `key_id` | sesuai `command_permissions` | terenkripsi |
+| git-inbox (opsional) | Token Contents write | Tulis repo brand → **risiko tinggi**, hanya dengan izin owner | terenkripsi, kedaluwarsa ≤ 30 hari |
+
 ## 3. Akses ke GeoKaizen (studio pertama)
 | Tahap | Token | Cakupan | Izin owner |
 |---|---|---|---|

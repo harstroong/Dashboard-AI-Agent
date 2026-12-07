@@ -1,25 +1,30 @@
 # 04 — Studio Integration Standard (v1)
 
-Tujuan: studio apa pun bisa terhubung ke HQ **tanpa mengubah core engine HQ**. Core hanya mengenal kontrak; perbedaan
-antar studio diserap oleh *mode integrasi* + *adapter* (bila pull).
+Tujuan: brand apa pun bisa terhubung ke HQ **tanpa mengubah core engine HQ**. Core hanya mengenal kontrak HCP; perbedaan
+antar brand diserap oleh adapter (lihat `16-universal-studio-connector.md`).
 
 Skema mesin-baca (JSON Schema 2020-12): [`contracts/schemas/`](../../contracts/schemas/) — `studio-snapshot.v1.json`,
-`event.v1.json`, `command.v1.json`. Contoh: [`contracts/examples/`](../../contracts/examples/). Tes: `node contracts/test/validate.mjs`.
+`event.v1.json`, `command.v1.json`, `brand-manifest.v1.json`. Contoh: [`contracts/examples/`](../../contracts/examples/). Tes: `node contracts/test/validate.mjs`.
 
-## 1. Tiga mode integrasi
-| Mode | Kapan dipakai | Studio perlu apa | HQ perlu apa |
-|---|---|---|---|
-| **push** (default studio baru) | Studio dibangun baru / bisa menambah 1 langkah kirim | Kunci HMAC dari HQ; kirim event + snapshot | Tidak ada token ke studio |
-| **pull** | Studio sudah jalan dan tidak boleh disentuh (GeoKaizen) | Sumber status yang bisa dibaca (file/endpoint) | Token *read-only* + adapter `adapters/<studio>.mjs` |
-| **hybrid** | Pull untuk snapshot, push untuk event real-time (`run.started/finished`) | Langkah kirim event opsional | Keduanya |
+## 1. Harstroong Connector Protocol (HCP v1)
+HCP = bahasa bersama antara HQ dan brand: **event** (`event.v1`), **snapshot** (`studio-snapshot.v1`), **command**
+(`command.v1`), dan **manifest** opsional `harstroong.yaml` (`brand-manifest.v1`). Brand bisa terhubung dengan tiga cara,
+dan boleh kombinasi:
 
-## 2. Kewajiban minimum studio (level kepatuhan)
+| Cara | Kapan | Perubahan di brand |
+|---|---|---|
+| **Adapter runtime** (HQ membaca/menerima event dari runtime brand: GitHub Actions, Managed Agents, n8n, API, DB) | Brand existing yang tidak boleh diganggu | Tidak ada / hanya setting (pasang GitHub App, daftarkan webhook) |
+| **Brand gateway** (endpoint HCP di console/API milik brand) | Perlu perintah & kanal CEO dua arah yang aman | Kecil, dengan izin owner |
+| **HCP push** (brand mengirim event ke `/hooks/hcp/:brand`) | Brand baru yang dibangun dengan standar ini | Ya, sejak awal |
+
+## 2. Level kepatuhan (berbasis bukti)
 | Level | Wajib | Hasil di HQ |
 |---|---|---|
-| L1 Terpantau | Snapshot v1 (studio + agents) setiap ≤ `heartbeat_interval_sec` | Overview, direktori, status online/offline, agent idle/blocked/queued |
-| L2 Live | L1 + event `run.started` & `run.finished` | Status `working` real-time, success rate, error history, Virtual Office animasi |
-| L3 Terkendali | L2 + ambil perintah (`GET /studio/commands`) & kirim `command.ack/result` | Master Command Center, pause/resume |
-| L4 Finansial | L1 + `costs` (dan `revenue` bila ada) dengan `data_quality` | Financial Center lengkap per studio/agent |
+| L1 Terdaftar | Discovery (E0) + snapshot state (E1) | Direktori, agent, task, produksi, biaya *last known* |
+| L2 Live | Adapter runtime E2 (poll) | Status `working`/`idle` dari runtime, heartbeat, error, jadwal terlewat |
+| L3 Real-time | Webhook runtime E3 + rekonsiliasi | Status dalam hitungan detik, Virtual Office hidup |
+| L4 Terkendali | Kanal command + CEO (gateway/push) dengan ack | Command Center, pause/resume, chat CEO, laporan eksekutif |
+| L5 Finansial | Biaya & pendapatan dengan `data_quality` | Financial Center lengkap |
 
 ## 3. Registrasi studio (tanpa ubah kode)
 1. Owner: Studios → *Add New Studio* (push) atau *Register Existing Studio* (pull).

@@ -1,60 +1,51 @@
-# 12 — GeoKaizen Integration Plan (STUDIO-001)
+# 12 — GeoKaizen Integration Plan (STUDIO-001, revisi 8 Des 2026)
 
-Versi publik (tanpa angka operasional, ID resource, atau URL internal). Hasil audit lengkap dengan angka ada di
-dokumen privat proyek, bukan di repo ini.
+Versi publik (tanpa angka operasional, ID resource, URL internal). Detail angka ada di dokumen privat proyek.
 
-## 1. Hasil audit read-only (8 Des 2026)
-Metode: clone dangkal + baca file di repo privat `harstroong/geokaizen-engine` (branch default dan branch Master Control
-`kategori00-studio-control`). **Tidak ada** commit, push, workflow dispatch, atau perubahan setting.
+## 1. Audit read-only: lapisan runtime GeoKaizen
+Metode: clone dangkal + baca file (branch default & Master Control), GitHub REST API read-only (daftar workflow, run, job).
+**Tidak ada** commit, push, dispatch, perubahan setting, atau pemanggilan API berbayar.
 
-| Aspek | Temuan (terverifikasi dari repo) |
-|---|---|
-| Agent (8) | Selena — CEO/Studio Director · Morgan — Head of Research · Wagner — Head of Growth · Oz — Head of Production · Karadec — Head of QC (veto) · Ava — Distribution & Community · Daphne — Head of Analytics · Elliot — Revenue & Cost |
-| Model | Opus 5.5 (Selena, Wagner), Fable 5.2 (Morgan, fallback Opus), Sonnet 5.5 (Oz, Karadec, Daphne), Haiku 5.5 (Ava, Elliot) |
-| Runtime agent | Claude Managed Agents, dipicu GitHub Actions; event/jadwal, **tidak ada agent yang menyala terus** |
-| Orkestrator | `studio/ai/aistudio.py` (+ modul `ai_*.py`) di branch Master Control; budget gate berlapis (sesi, harian, siklus, per agent) |
-| Workflow | `ai-studio` (push inbox), `ai-publisher` (cron 4×/hari, default branch), `ava-facebook` (wake file), `archive-ingest/transfer/reuse`, `studio-sync` (cron 6 jam + event), `studio-trigger` |
-| "Database" | File JSON/Markdown di Git: `studio/ai/state/*`, `studio/ai/dashboard/data.json`, `studio/registry.json`, `scan.json`; memori agent "The Archive" (memory store Managed Agents) |
-| Dashboard yang ada | `studio/ai/dashboard/data.json` + `DASHBOARD.md` (dibuat `ai_dashboard.py`) dan console Cloudflare Worker milik GeoKaizen (password, chat Selena, pause/resume) |
-| Jalur perintah yang ada | File JSON ke `studio/ai/inbox/` di branch Master Control → memicu workflow `ai-studio` (dipakai console & Telegram) |
-| Integrasi | Anthropic (Managed Agents), YouTube Data/Analytics API, Facebook Graph (publish, insight, komentar), Instagram (validasi, publish OFF), Telegram, Cloudflare Worker (console + webhook Meta + cron 5 menit), ElevenLabs (VO engine), Firecrawl (opsional), referensi workflow n8n (tidak disentuh) |
-| Kesegaran data | `data.json` diperbarui saat workflow studio jalan (beberapa kali/hari), **bukan** real-time |
-| Status saat audit | Tidak ada agent yang sedang menjalankan sesi; beberapa task berstatus blocked menunggu keputusan owner; integrasi analytics Facebook melaporkan error auth |
-| Temuan operasional | Checkpoint studio mencatat run terjadwal `ai-publisher` sempat tidak berjalan sesuai jadwal; studio sudah memasang watchdog di Worker-nya sendiri |
-| Belum terverifikasi (UNKNOWN) | Isi tagihan riil di luar ledger orchestrator (mis. ElevenLabs, langganan), pendapatan (belum ada data), detail workflow n8n |
-
-## 2. Strategi integrasi bertahap
-| Tahap | Mode | Perubahan di GeoKaizen | Yang didapat HQ |
+| Lapisan | Apa yang ada | Bukti aktivitas yang tersedia | Adapter HQ |
 |---|---|---|---|
-| **A (Phase 02)** | pull | **Nol** | Snapshot tiap ≤ 5 menit dari `data.json`: agent, task, run, produksi, biaya, metrik, integrasi → level kepatuhan L1 + L4 |
-| B (opsional, izin owner) | hybrid | Tambah 1 langkah non-blocking di workflow `ai-studio`: kirim `run.started`/`run.finished` ke HQ (`continue-on-error`, timeout 5 dtk) | Status `working` real-time (L2) |
-| C (Phase 04, izin owner) | hybrid | Tidak ada perubahan kode bila memakai inbox yang sudah ada; atau tambah langkah "tarik perintah HQ" (pull model) | Master Command Center (L3) |
+| Repo & konfigurasi | 2 branch inti (default + Master Control), registry agent `studio/ai/config/agents.json`, prompt per agent, 9 workflow | E0 | `github-repo` |
+| GitHub Actions | `ai-studio` (sesi agent, dipicu inbox), `ava-facebook` (balas komentar), `ai-publisher` (jadwal 4×/hari), `studio-sync`, `studio-trigger`, `archive-*` | E2 via API runs/jobs; E3 via webhook App | `github-actions` |
+| Claude Managed Agents | 8 agent di Console; sesi per run (ID sesi tercatat di hasil run), memory store "The Archive", deployment terjadwal (PAUSED) | E2 `GET /v1/sessions`; E3 webhook sesi | `claude-managed-agents` |
+| Console Worker brand | Endpoint `/api/data`, `/api/chat`, `/api/action`, `/tg` (Telegram), `/meta/webhook`; cron 5 menit (watchdog + wake Ava) | — (gateway) | `brand-gateway` (tahap 03) |
+| State di repo | `dashboard/data.json`, `state/*` (antrian, ledger biaya, publikasi, komentar, chat), `runs/<id>/result.json` | E1 | `repo-state-snapshot` |
+| Kanal CEO (Selena) | Chat owner → inbox `chat` → sesi Selena → balasan di `state/chat/log.jsonl` + Telegram | — | `ceo_channel` via gateway |
+| n8n | Export workflow "GeoKaizen Workflow" dipakai sebagai referensi alat Morgan; instance n8n **tidak** berada di jalur runtime studio | UNKNOWN (URL/API instance tidak ada di repo) | Ditunda sampai owner memberi instance |
+| API eksternal | Anthropic, YouTube Data/Analytics, Facebook/Instagram Graph, Telegram, ElevenLabs, Firecrawl | via state & runtime brand | — |
 
-Selama tahap A, Virtual Office menampilkan GeoKaizen **tanpa** animasi kerja kecuali `data.json` sendiri menunjukkan
-run berstatus `running` — sesuai prinsip "tidak menampilkan kerja tanpa bukti".
+### Temuan penting (membuktikan koreksi owner)
+1. **Snapshot repo tertinggal dari runtime**: aktivitas agent komunitas terjadi di runtime setelah snapshot dashboard
+   terakhir ditulis, sementara snapshot masih menunjukkan aktivitas lama. Status dari file repo saja akan salah.
+2. **Workflow terjadwal tidak pernah berjalan**: probe runtime menemukan workflow publisher terjadwal dengan 0 run sejak
+   dipasang (sesuai catatan checkpoint studio; studio memasang watchdog sendiri). Jadwal `studio-sync` juga terlewat.
+3. **Workflow ≠ agent**: run `ai-studio` bisa berupa tugas operasional tanpa sesi model. Pemetaan agent wajib dari sesi
+   Managed Agents (atau hasil run), bukan dari nama workflow.
 
-## 3. Pemetaan data (adapter `adapters/geokaizen.mjs`, tervalidasi)
-| `data.json` | Snapshot v1 |
-|---|---|
-| `studio.{phase,paused,reason,auto_publish,auto_reply,schedule_enabled}` | `studio.phase/paused/pause_reason/flags` |
-| `agents[]` (key, name, title, model, effort, month_spend, budget, current, current_status, last) | `agents[]` |
-| `runs[]` (run_id, kind, agent, status, cost_usd, agent_costs, started_at, reason, summary) | `runs[]` (console_url **dibuang**) |
-| `queue[]` | `tasks[]`; task blocked yang menyebut Owner → `approvals[]` |
-| `episodes[]` + `stock.holds` | `production[]` (uploaded → published, ditahan → held) |
-| `budget`, `daily_cost` | `costs` (actual dari ledger orchestrator) |
-| `analytics.youtube.channel` | `metrics[]` (subscribers, views_total, videos) |
-| `stock.auth`, `analytics.facebook.status`, `studio.api_key` | `integrations[]` |
-| `errors[]` | `errors[]` |
-| (tidak ada) | `revenue` = `unavailable` |
+## 2. Rencana koneksi (bertahap, tanpa mengganggu produksi)
+| Tahap | Adapter | Perubahan di GeoKaizen | Butuh izin owner | Hasil |
+|---|---|---|---|---|
+| 02-A | `github-repo` + `github-actions` (App read-only, webhook + poll) | Tidak ada kode; pasang GitHub App di repo | Ya (pasang App) | Workflow live, jadwal terlewat, error run, brand online/offline |
+| 02-B | `repo-state-snapshot` | Tidak ada | Tidak (tercakup App read) | Antrian, biaya, produksi, publikasi (*last known*) |
+| 02-C | `claude-managed-agents` (webhook + GET sessions) | Tidak ada kode; daftarkan webhook di Console + API key terpisah untuk HQ | Ya | Agent `working` real-time per agent, budget_reached, terminated |
+| 03 | `brand-gateway` (endpoint HCP kecil di console Worker GeoKaizen: perintah allowlist + `ceo.message` + feed balasan) | Ya, kecil, di console Worker (bukan engine/orchestrator) | Ya, per perubahan | Command Center & chat Selena dua arah dengan ack |
+| 03 alt | `git-inbox` (HQ menulis file inbox seperti console) | Tidak ada kode | Ya — token tulis repo (risiko tinggi) | Sama, tanpa ubah kode, keamanan lebih lemah |
 
-Tes: fixture sintetis lulus di CI; data asli lulus validasi skema secara lokal (tidak di-commit).
+Pemetaan agent: `agents.json` (E0) → ID agent Managed Agents (dari state ids, disimpan privat di registry) →
+sesi `running` = agent `working`. Ava juga dipetakan ke workflow `ava-facebook` (pipeline balasan komentar).
 
-## 4. Perintah yang diizinkan untuk GeoKaizen (Phase 04, usulan)
-`check`, `notify`, `pause`, `resume`, `run` dengan `dry_run`, `qc` dengan `dry_run`, `chat` ke Selena (budget-gated oleh
-studio). Tidak diizinkan dari HQ: publikasi, perubahan gerbang publikasi/budget, arsip/hapus release, deploy.
+## 3. Perintah yang diizinkan (usulan `command_permissions` GeoKaizen)
+| Tipe | Risiko | Approval | Jalur |
+|---|---|---|---|
+| `check`, `notify`, `quota-check`, `analytics` | rendah | tidak | gateway / inbox |
+| `ceo.message` (chat Selena, budget-gated studio) | sedang | tidak | gateway / inbox |
+| `run`/`qc` dengan `dry_run` | sedang | tidak | gateway / inbox |
+| `pause`, `resume` | tinggi | ya | gateway / inbox |
+| publikasi, ubah budget/gerbang, deploy, hapus arsip | — | **tidak pernah dari HQ** | — |
 
-## 5. Jaminan "GeoKaizen tetap berjalan normal"
-- Tahap A hanya **membaca** satu file lewat GitHub API dengan token read-only.
-- Kegagalan HQ tidak berpengaruh ke GeoKaizen (tidak ada dependensi balik).
-- Tahap B/C hanya dengan persetujuan owner per perubahan, diuji dulu di branch terpisah, mudah di-rollback.
-- Rate GitHub API: 288 request/hari (≪ 5.000/jam).
+## 4. Jaminan GeoKaizen tetap normal
+HQ tidak ada di jalur eksekusi GeoKaizen; semua akses tahap 02 read-only; kegagalan HQ tidak memengaruhi workflow,
+sesi agent, atau console GeoKaizen. Perubahan tahap 03 hanya di console Worker, diuji terpisah, bisa di-rollback.

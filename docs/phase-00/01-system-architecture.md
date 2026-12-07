@@ -1,85 +1,78 @@
-# 01 — System Architecture
+# 01 — System Architecture (revisi 8 Des 2026)
+
+Inti konseptual ada di `16-universal-studio-connector.md`. Dokumen ini memetakan konsep ke komponen teknis.
 
 ## 1. Diagram komponen
 ```
-┌──────────────────────────── Cloudflare (akun owner) ────────────────────────────┐
-│                                                                                 │
-│  Cloudflare Access (OTP email owner) ──► Worker `harstroong-hq`                 │
-│                                          ├─ Static assets: web app (SPA)        │
-│                                          ├─ /api/v1/*  (Hono router)            │
-│                                          │   ├─ owner API (wajib JWT Access)    │
-│                                          │   └─ studio API (HMAC per studio)    │
-│                                          ├─ scheduled(): Cron */5 menit         │
-│                                          │   ├─ pull adapters (per studio)      │
-│                                          │   ├─ heartbeat & status deriver      │
-│                                          │   ├─ command dispatcher              │
-│                                          │   ├─ notifier (Telegram)             │
-│                                          │   └─ rollup harian 00:05 WIB         │
-│                                          └─ bindings: D1 `hq`, secrets          │
-│  D1 `harstroong_hq` (SQLite) — registry, events, runs, tasks, commands,         │
-│                                 finance, notifications, audit                   │
-└─────────────────────────────────────────────────────────────────────────────────┘
-        ▲ pull (GitHub API, token read-only)        ▲ push (HTTPS + HMAC)
-        │                                           │
-  STUDIO-001 GeoKaizen (repo privat, Actions,   STUDIO-00N (kontrak standar)
-  Managed Agents, console Worker sendiri)
-        ▲
-  GitHub Actions repo dashboard-ai-agent: CI (tes) + deploy (wrangler) + backup terjadwal
+                       BRAND A (GeoKaizen)                       BRAND B..N (nanti)
+          repo · Actions · Managed Agents · console Worker      repo · n8n · API · DB · gateway
+             │ webhook          │ API              │ HCP           │ webhook / API / HCP push
+             ▼                  ▼                  ▼               ▼
+┌──────────────────────────── Cloudflare (akun owner) ─────────────────────────────┐
+│ Worker `harstroong-hq`                                                           │
+│  ├─ /hooks/github   /hooks/anthropic   /hooks/n8n   /hooks/hcp/:brand  ← EVENT GATEWAY
+│  │    verifikasi signature → webhook_deliveries (idempoten) → normalisasi HCP    │
+│  ├─ /api/v1/*  owner API (Cloudflare Access JWT)                                 │
+│  ├─ static assets: web app                                                       │
+│  ├─ scheduled() cron */5: rekonsiliasi adapter (poll), uji koneksi, jadwal       │
+│  │    terlewat, status engine, command dispatcher, notifier, rollup              │
+│  └─ modul: registry · connectors/* · status · commands · comms · finance · audit │
+│ D1 `harstroong_hq`: registry, connections, events, runs, tasks, commands,        │
+│    ceo_messages, executive_reports, finance, notifications, audit                │
+│ Cloudflare Access (OTP owner) · Worker secrets (MASTER_KEY, GitHub App key, ...) │
+└──────────────────────────────────────────────────────────────────────────────────┘
+             │ Telegram (notifikasi)        │ (opsional) Harstroong MCP → Claude Chat
+GitHub Actions repo dashboard-ai-agent: CI + deploy + backup
 ```
 
-## 2. Komponen dan tanggung jawab
+## 2. Komponen
 | Komponen | Teknologi | Tanggung jawab |
 |---|---|---|
-| Frontend | React + Vite + TypeScript, disajikan sebagai Workers static assets | 10 modul UI, polling API 30 dtk, responsif desktop/HP |
-| API gateway | Worker + Hono | Routing, auth (Access JWT / HMAC), validasi skema, rate limit sederhana, versi `/api/v1` |
-| Backend services | Modul TS di Worker yang sama | registry, ingestion, status deriver, tasks, commands, finance, notifier, audit |
-| Central database | Cloudflare D1 | Sumber kebenaran HQ (lihat `02-database-schema.md`) |
-| Studio registry | Tabel `studios` + `studio_credentials` | Daftar studio, mode integrasi, interval heartbeat, adapter |
-| Agent registry | Tabel `agents` | Agent per studio (nama, jabatan, model, avatar, budget) — **disinkron dari studio**, bukan dibuat HQ |
-| Event ingestion | `POST /api/v1/ingest/*` + pull adapters | Terima/ambil snapshot & event, idempoten (`event_id` unik) |
-| Heartbeat monitoring | Cron + tabel `heartbeats` | Studio offline bila tidak melapor > 3× interval → notifikasi |
-| Task management | Tabel `tasks` | Cermin antrian studio + tugas yang dibuat dari Command Center |
-| Command routing | Tabel `commands` + dispatcher | Pull model (studio ambil) atau adapter push (GeoKaizen inbox) |
-| Authentication | Cloudflare Access + JWT check; HMAC studio | Owner-only UI; mesin studio pakai kunci per studio |
-| Audit logs | Tabel `audit_log` (append-only) | Semua perintah, perubahan konfigurasi, login, kegagalan ingest |
-| Notification service | Tabel `notifications` + Telegram Bot API | Critical langsung, ringkasan harian 07:00 WIB |
-| Financial tracking | `cost_entries`, `revenue_entries`, `subscriptions` | Biaya/pendapatan per studio & agent dengan label kualitas data |
-| Cloud deployment | GitHub Actions → `wrangler deploy` | Deploy setelah tes lulus; migrasi D1 lewat `wrangler d1 migrations apply` |
-| Backup & recovery | D1 Time Travel (7 hari, free) + ekspor terenkripsi mingguan | Pemulihan titik waktu; data turunan bisa dibangun ulang dari studio |
+| Event Gateway | Route `/hooks/*` di Worker | Satu pintu semua event masuk: verifikasi HMAC (GitHub `X-Hub-Signature-256`, Managed Agents `whsec_`, HCP), simpan delivery, normalisasi ke HCP event |
+| Central Registry | D1: `studios`, `agents`, `connections`, `agent_runtime_ids`, `discovery_reports` | Satu daftar brand, CEO, agent, koneksi adapter, pemetaan ID runtime |
+| Connectors | Modul `connector/*` (discovery, probes/adapters) | Discovery repo, adapter runtime/state/command/CEO per brand |
+| Status Engine | Cron + event | Status agent dari bukti E2/E3; menyimpan sumber + level + waktu bukti |
+| Command Router | `commands`, `command_permissions`, `approvals` | Izin per brand, approval, kirim lewat adapter command, ack/result, kedaluwarsa |
+| Comms Hub | `ceo_messages`, `executive_reports` | Thread owner↔CEO, laporan eksekutif brand & ringkasan lintas brand |
+| Health Monitor | `connection_checks`, `heartbeats` | Uji koneksi berkala, deteksi jadwal terlewat, brand offline |
+| Owner API + Web | Hono + React (static assets) | 10 modul dashboard (sitemap `03`) |
+| Auth | Cloudflare Access + JWT check; HMAC per brand; GitHub App | Owner-only UI; mesin terverifikasi |
+| Notifier | Telegram Bot API | Critical langsung, ringkasan harian |
+| Audit | `audit_log` append-only | Semua perintah, perubahan koneksi, login, kegagalan |
 
 ## 3. Alur data utama
-**A. Pull (GeoKaizen, tahap awal)** — Cron */5 → adapter `geokaizen` membaca `studio/ai/dashboard/data.json` di branch
-Master Control via GitHub Contents API (token fine-grained *read-only*, 1 repo) → map ke *Studio Snapshot v1* →
-validasi skema → diff dengan state DB → tulis perubahan + event turunan → heartbeat studio = waktu `generated_at` snapshot.
-Hemat CPU: lewati bila `ETag`/`sha` file sama dengan sebelumnya (respons 304 / sha identik).
+**A. Webhook runtime (E3)** — contoh GitHub: job `ai-studio` mulai → GitHub mengirim `workflow_job` ke `/hooks/github` →
+verifikasi signature App → cari brand dari `repository.full_name` → event `workflow.started` + peran workflow dari
+registry (mis. agent-runtime) → Status Engine. Managed Agents: `session.status_run_started` → `/hooks/anthropic` →
+ambil detail sesi (`GET /v1/sessions/{id}`) → petakan `agent` → `agent_runtime_ids` → agent `working` (E3).
 
-**B. Push (studio baru / GeoKaizen tahap lanjut)** — Studio mengirim `POST /api/v1/ingest/events` (array event) dan/atau
-`/ingest/snapshot`, header `X-HQ-Studio`, `X-HQ-Timestamp`, `X-HQ-Signature` (HMAC-SHA256). Ditolak bila timestamp
-> 5 menit atau `event_id` sudah ada (idempoten).
+**B. Rekonsiliasi polling (E2)** — cron tiap 5 menit per koneksi: GitHub `actions/runs?created>=cursor`, Managed Agents
+`GET /v1/sessions?statuses=running`, n8n `/executions?status=running`, endpoint status brand. Mengisi celah webhook
+yang hilang dan memperbarui `cursor`.
 
-**C. Perintah** — Owner membuat perintah di Command Center → `commands` (status `pending`, perlu konfirmasi bila
-`risk=high`) → audit → dispatcher: *pull model*: studio memanggil `GET /api/v1/studio/commands` lalu `ack` & `result`;
-*adapter push*: untuk GeoKaizen ditulis sebagai file inbox di branch Master Control (mekanisme yang sudah dipakai console
-GeoKaizen). Hasil kembali sebagai event `command.result`.
+**C. Snapshot state (E1)** — `repo-state-snapshot` membaca file status brand (antrian, biaya, produksi) saat sha
+berubah. Tidak pernah mengubah status menjadi `working`.
 
-**D. Notifikasi** — Status deriver membuat `notifications` (critical: studio offline, run error, budget ≥ 80%, perintah
-gagal) → Telegram langsung; non-critical masuk ringkasan harian.
+**D. Perintah & CEO** — owner → `commands` (cek `command_permissions`; risiko tinggi → approval) → adapter command
+brand (gateway HCP / inbox / n8n webhook) → `command.ack` → `command.result`. Pesan ke CEO = command `ceo.message`;
+balasan = event `ceo.reply` dari kanal CEO brand.
 
-## 4. Desain hemat free tier
-| Batas free (terverifikasi) | Strategi |
+**E. Onboarding brand** — 7 langkah Add New Brand (`16`, §4): akses → discovery → rencana adapter → validasi →
+registrasi → monitoring.
+
+## 4. Desain hemat free tier (terverifikasi)
+| Batas free | Strategi |
 |---|---|
-| 100.000 request/hari Worker | Polling UI 30 dtk ≈ 2.880 req/hari per tab terbuka; aset statis tidak dihitung |
-| CPU 10 ms per invocation | Pull hanya bila sha berubah; diff ringan; rollup dipecah per studio per run |
-| 5 Cron Trigger per akun (1 sudah dipakai console GeoKaizen) | HQ cukup **1** cron `*/5`; job harian dipilih berdasarkan menit |
-| 50 subrequest per invocation | Maks ~10 studio per run cron; lebih dari itu → round-robin |
-| D1: 5 jt baris dibaca & 100 rb ditulis per hari, 500 MB/DB | Tulis hanya diff; event lama diringkas ke `daily_rollups` setelah 90 hari |
+| 100.000 request/hari Worker | Webhook + polling + UI tetap < 10% (estimasi di `10`) |
+| CPU 10 ms/invocation | Verifikasi HMAC & normalisasi ringan; pekerjaan berat dipecah per koneksi per cron |
+| 5 Cron Trigger/akun (1 dipakai console GeoKaizen) | HQ pakai 1 cron, dispatch job berdasarkan menit |
+| 50 subrequest/invocation | Round-robin koneksi saat brand banyak (~8–10 brand per siklus) |
+| D1: 5 jt baca / 100 rb tulis per hari | Simpan diff & event ringkas; event detail 90 hari |
 
-Bila batas mendekati (pantau di System Administration), opsi naik: Workers Paid $5/bulan (butuh izin owner).
-
-## 5. Kenapa bukan alternatif lain
-| Alternatif | Alasan tidak dipilih untuk v1 |
+## 5. Alternatif yang ditolak
+| Alternatif | Alasan |
 |---|---|
-| Supabase (Postgres) | Free plan di-pause bila aktivitas DB rendah 7 hari; vendor tambahan; HQ sudah butuh Worker untuk cron |
-| Hanya GitHub Actions + file JSON (pola console GeoKaizen) | Jadwal Actions tidak presisi (terbukti di GeoKaizen), tidak ada query/riwayat, repo HQ publik |
-| n8n self-host | Perlu server/biaya; n8n tetap bisa jadi *sumber* event lewat kontrak push |
-| VPS | Biaya bulanan + perawatan server |
+| Menggabungkan repo / memindahkan agent ke HQ | Dilarang brief; merusak independensi brand |
+| Hanya membaca file status di repo | Tidak membuktikan aktivitas (terbukti saat audit GeoKaizen) |
+| Hanya webhook tanpa polling | Delivery bisa hilang; GitHub tidak mengirim ulang otomatis |
+| Supabase / VPS / n8n self-host untuk HQ | Pause free tier / biaya / perawatan |

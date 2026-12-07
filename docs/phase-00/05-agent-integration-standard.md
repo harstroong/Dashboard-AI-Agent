@@ -25,6 +25,9 @@ run.started (run_id, agent, kind, task_id?)  ──►  [working]  ──►  ru
 - Satu agent boleh punya beberapa run paralel; status `working` selama ≥1 run terbuka yang masih dalam batas waktu.
 - Run multi-agent: `agent` = penanggung jawab; biaya per agent di `agent_costs` / `data.agent_costs`.
 - `run.progress` opsional (mis. "render 40%"), tidak mengubah status.
+- Sumber `run.started/finished` boleh dari adapter runtime (bukan hanya push brand): sesi Managed Agents
+  `session.status_run_started` → `idled`/`terminated`, job GitHub Actions `in_progress` → `completed`, eksekusi n8n.
+  Pemetaan ke agent lewat `agent_runtime_ids` (ID agent platform), bukan menebak dari nama workflow.
 
 ## 3. Turunan metrik per agent
 | Metrik | Rumus | Catatan |

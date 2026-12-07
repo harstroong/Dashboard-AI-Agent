@@ -1,0 +1,31 @@
+# Contoh harstroong.yaml (opsional) di root repo brand. Tanpa secret.
+manifest: harstroong/v1
+brand:
+  key: contoh-brand
+  name: Contoh Brand Studio
+  ceo: boss
+  timezone: Asia/Jakarta
+  max_run_minutes: 25
+agents:
+  - key: boss
+    name: Boss
+    title: CEO
+    model: claude-opus-5-5
+    runtime_refs:
+      - { adapter: claude-managed-agents, external_id: "<id agent di Console>" }
+  - key: writer
+    name: Writer
+    title: Script Writer
+    model: claude-haiku-5-5
+runtimes:
+  - adapter: github-actions
+    workflows:
+      - { name: agents, role: agent-runtime, agents: [boss, writer] }
+      - { name: publish, role: publisher }
+  - adapter: claude-managed-agents
+state:
+  - { path: state/dashboard.json, branch: main, kind: status }
+channels:
+  commands: { adapter: brand-gateway, allowed: [check, notify, pause, resume, ceo.message] }
+  ceo: { adapter: brand-gateway, reply_source: state/chat/log.jsonl }
+  reports: { path: reports/, schedule: "0 0 * * *" }

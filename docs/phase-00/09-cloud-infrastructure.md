@@ -10,6 +10,8 @@
 | Domain | `*.workers.dev` (v1) | gratis | Opsi domain sendiri nanti (berbayar, izin owner) |
 | Telegram Bot | bot baru `Harstroong HQ` | gratis | Terpisah dari bot GeoKaizen |
 | GitHub Actions | repo ini | gratis (repo publik) | CI tes, deploy, backup terjadwal |
+| GitHub App `Harstroong HQ` | dibuat owner, dipasang per repo brand | gratis | Akses read-only + webhook terpusat ke `/hooks/github` |
+| Webhook Managed Agents | Console Anthropic, per workspace brand | gratis | Event sesi ke `/hooks/anthropic` |
 
 **Akun Cloudflare:** memakai akun yang sama dengan console GeoKaizen (sudah ada) — tidak perlu akun/langganan baru.
 Worker HQ dan Worker GeoKaizen tetap terpisah (independen).

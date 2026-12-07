@@ -4,48 +4,242 @@
   "title": "Harstroong Event v1",
   "description": "Satu kejadian dari studio. Dikirim dalam array ke POST /api/v1/ingest/events. Idempoten berdasarkan event_id.",
   "type": "object",
-  "required": ["contract", "event_id", "type", "studio", "occurred_at"],
+  "required": [
+    "contract",
+    "event_id",
+    "type",
+    "studio",
+    "occurred_at"
+  ],
   "additionalProperties": false,
   "properties": {
-    "contract": { "const": "hq.event/v1" },
-    "event_id": { "type": "string", "minLength": 8, "maxLength": 100 },
-    "studio": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,40}$" },
-    "agent": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$" },
-    "occurred_at": { "type": "string", "format": "date-time" },
+    "contract": {
+      "const": "hq.event/v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 100
+    },
+    "studio": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,40}$"
+    },
+    "agent": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "type": {
       "enum": [
         "heartbeat",
-        "agent.registered", "agent.updated",
-        "run.started", "run.progress", "run.finished",
-        "task.created", "task.updated",
+        "agent.registered",
+        "agent.updated",
+        "run.started",
+        "run.progress",
+        "run.finished",
+        "task.created",
+        "task.updated",
         "production.updated",
-        "cost.recorded", "revenue.recorded",
+        "cost.recorded",
+        "revenue.recorded",
         "approval.requested",
-        "command.ack", "command.result",
-        "alert"
+        "command.ack",
+        "command.result",
+        "alert",
+        "session.started",
+        "session.idle",
+        "session.ended",
+        "workflow.queued",
+        "workflow.started",
+        "workflow.finished",
+        "ceo.message",
+        "ceo.reply",
+        "report.published",
+        "connection.health",
+        "log"
       ]
     },
-    "data": { "type": "object" }
+    "data": {
+      "type": "object"
+    },
+    "source": {
+      "type": "string",
+      "description": "Adapter/kanal yang menghasilkan event (github-actions, claude-managed-agents, n8n, brand-gateway, push, ...)"
+    },
+    "evidence": {
+      "enum": [
+        "webhook",
+        "poll",
+        "snapshot",
+        "push"
+      ],
+      "description": "Seberapa langsung event ini membuktikan aktivitas runtime"
+    }
   },
   "allOf": [
     {
-      "if": { "properties": { "type": { "const": "run.started" } } },
-      "then": { "required": ["agent", "data"], "properties": { "data": { "required": ["run_id"] } } }
-    },
-    {
-      "if": { "properties": { "type": { "const": "run.finished" } } },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.started"
+          }
+        }
+      },
       "then": {
-        "required": ["data"],
-        "properties": { "data": { "required": ["run_id", "status"], "properties": { "status": { "enum": ["done", "failed", "refused", "budget_reached", "cancelled"] } } } }
+        "required": [
+          "agent",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "required": [
+              "run_id"
+            ]
+          }
+        }
       }
     },
     {
-      "if": { "properties": { "type": { "enum": ["command.ack", "command.result"] } } },
-      "then": { "required": ["data"], "properties": { "data": { "required": ["command_id"] } } }
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.finished"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "required": [
+              "run_id",
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "done",
+                  "failed",
+                  "refused",
+                  "budget_reached",
+                  "cancelled"
+                ]
+              }
+            }
+          }
+        }
+      }
     },
     {
-      "if": { "properties": { "type": { "const": "alert" } } },
-      "then": { "required": ["data"], "properties": { "data": { "required": ["severity", "message"], "properties": { "severity": { "enum": ["critical", "warning", "info"] } } } } }
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "command.ack",
+              "command.result"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "required": [
+              "command_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "alert"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "required": [
+              "severity",
+              "message"
+            ],
+            "properties": {
+              "severity": {
+                "enum": [
+                  "critical",
+                  "warning",
+                  "info"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "ceo.message",
+              "ceo.reply"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "required": [
+              "message_id",
+              "text"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "report.published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "required": [
+              "kind",
+              "title"
+            ]
+          }
+        }
+      }
     }
   ]
 }
