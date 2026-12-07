@@ -9,6 +9,7 @@ Base URL: `https://<hq-domain>/api/v1`. Format JSON UTF-8. Error seragam:
 | Owner API | `/api/v1/*` (selain di bawah) | Cloudflare Access → header `Cf-Access-Jwt-Assertion` diverifikasi di Worker (aud + issuer + email owner) |
 | Studio API | `/api/v1/ingest/*`, `/api/v1/studio/*` | HMAC per studio (lihat `04-studio-integration-standard.md` §4). Path ini **dikecualikan** dari Access (bypass) dan dijaga HMAC |
 | Publik | `/api/v1/health` | Tanpa auth; hanya `{"ok":true,"version":"..."}` |
+| Event Gateway | `/hooks/github`, `/hooks/anthropic`, `/hooks/n8n`, `/hooks/hcp/{brand}` | Signature sumber (GitHub App webhook secret, Managed Agents `whsec_`, HMAC per brand); bypass Access |
 
 ## 2. Studio API (mesin)
 | Method | Path | Body / query | Respons |
@@ -19,6 +20,15 @@ Base URL: `https://<hq-domain>/api/v1`. Format JSON UTF-8. Error seragam:
 | GET | `/studio/commands?status=pending&limit=20` | — | `200 [Command v1, …]` (otomatis `dispatched`) |
 | POST | `/studio/commands/{id}/ack` | `{}` | `204` |
 | POST | `/studio/commands/{id}/result` | `{"status":"done|failed","summary":"…"}` | `204` |
+
+## 2b. Event Gateway (webhook masuk)
+| Path | Sumber | Event yang dipakai | Hasil |
+|---|---|---|---|
+| POST `/hooks/github` | GitHub App (semua repo terpasang) | `workflow_run`, `workflow_job`, `push` (file status), `release` | `workflow.queued/started/finished`, refresh snapshot |
+| POST `/hooks/anthropic` | Managed Agents webhook (per workspace) | `session.status_run_started`, `session.status_idled`, `session.budget_reached`, `session.status_terminated`, `session.thread_created` | `session.started/idle/ended`, agent `working` (E3) |
+| POST `/hooks/n8n` | Node webhook di workflow n8n brand | eksekusi mulai/selesai/gagal | `run.started/finished` |
+| POST `/hooks/hcp/{brand}` | Brand gateway / HCP push | semua tipe `event.v1` | langsung |
+Semua: `2xx` cepat (< 1 dtk), proses dicatat di `webhook_deliveries`; duplikat (`delivery_id` sama) diabaikan.
 
 ## 3. Owner API
 | Method | Path | Fungsi | Phase |
@@ -44,6 +54,13 @@ Base URL: `https://<hq-domain>/api/v1`. Format JSON UTF-8. Error seragam:
 | GET | `/analytics?range=7d|30d` | Tren & perbandingan studio | 05 |
 | GET | `/audit?actor=&action=&from=&to=` | Audit trail (read-only) | 04 |
 | GET | `/system/health` | Status integrasi, pemakaian free tier, cron terakhir, versi | 02 |
+| POST | `/onboarding` | Mulai Add New Brand: `{repo?, endpoints[]}` → verifikasi akses | 01 |
+| POST | `/onboarding/{id}/discover` | Jalankan discovery → laporan + rencana adapter | 01 |
+| POST | `/onboarding/{id}/validate` | Uji tiap adapter (run terakhir, list sesi, ping gateway, webhook uji) | 01 |
+| POST | `/onboarding/{id}/register` | Owner konfirmasi CEO + agent + adapter → monitoring aktif | 01 |
+| GET / POST | `/connections?studio=` · `/connections/{id}/test` | Daftar koneksi + uji manual | 01 |
+| GET / POST | `/studios/{id}/ceo/messages` | Thread owner↔CEO; POST = kirim pesan (command `ceo.message`) | 04 |
+| GET | `/reports?studio=&kind=` | Laporan eksekutif brand + ringkasan lintas brand | 05 |
 
 ## 4. Contoh
 ```http

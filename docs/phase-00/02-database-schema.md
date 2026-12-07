@@ -1,7 +1,11 @@
 # 02 — Database Schema (Cloudflare D1)
 
-File migrasi: [`db/migrations/0001_init.sql`](../../db/migrations/0001_init.sql) · Tes: `python3 db/test_schema.py`
-(19 tabel terpasang di SQLite, constraint status/kualitas data, foreign key, dan trigger audit append-only lulus).
+File migrasi: [`0001_init.sql`](../../db/migrations/0001_init.sql) + [`0002_connector.sql`](../../db/migrations/0002_connector.sql)
+· Tes: `python3 db/test_schema.py` (27 tabel, constraint status/kualitas data/level bukti, foreign key, audit append-only lulus).
+
+Tambahan revisi 2: `connections`, `connection_checks`, `discovery_reports`, `agent_runtime_ids`, `webhook_deliveries`,
+`ceo_messages`, `executive_reports`, `command_permissions`; kolom `studios.ceo_agent_id`, `studios.onboarding_state`,
+`agents.status_source/status_evidence/status_evidence_at/is_ceo`.
 
 ## Konvensi
 - Waktu: ISO-8601 UTC (`TEXT`). Tampilan dikonversi ke WIB di UI.

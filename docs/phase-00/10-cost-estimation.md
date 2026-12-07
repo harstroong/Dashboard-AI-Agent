@@ -11,6 +11,8 @@ HQ adalah **ESTIMASI** berdasarkan desain (1 studio, 1 owner).
 | Cloudflare Access | Zero Trust Free (≤ 50 user) | $0 | Terverifikasi |
 | GitHub Actions | Repo publik — runner standar gratis | $0 | Terverifikasi |
 | Telegram Bot API | — | $0 | — |
+| GitHub App + webhook | — | $0 | Fitur standar GitHub |
+| Webhook & API baca Managed Agents | — | $0 token (bukan pemanggilan model) | ESTIMASI, dicek di Phase 02 |
 | Token AI untuk HQ | Tidak dipakai di Phase 01–04 (logika berbasis aturan) | $0 | Keputusan desain |
 | **Total infrastruktur HQ** | | **$0/bulan** | |
 
@@ -23,7 +25,8 @@ Biaya AI masing-masing studio tetap di budget studio tersebut (tidak berubah kar
 | Baris D1 ditulis (diff snapshot + event + heartbeat) | ≈ 3.000–15.000 | 100.000 | ≥ 85% |
 | Baris D1 dibaca (query UI ber-index + cron) | ≈ 0,5–1,5 jt | 5.000.000 | ≥ 70% |
 | Penyimpanan D1 | < 20 MB/tahun/studio | 500 MB/DB | sangat lega |
-| GitHub API (pull GeoKaizen, 1 request/5 menit, skip bila sama) | 288 | 5.000/jam (token) | lega |
+| GitHub API (rekonsiliasi runs + snapshot per brand tiap 5 menit) | ≈ 600 per brand | 5.000/jam per instalasi App | lega |
+| Webhook masuk (GitHub + Managed Agents) per brand aktif | ≈ 200–1.000 | termasuk dalam 100 rb request | lega |
 
 Kapasitas kira-kira: ±8–10 studio aktif sebelum perlu desain ulang pembagian cron (batas 50 subrequest/invocation).
 

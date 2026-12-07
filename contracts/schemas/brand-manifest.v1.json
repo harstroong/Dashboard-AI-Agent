@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harstroong.dev/contracts/brand-manifest.v1.json",
+  "title": "Harstroong Brand Manifest v1 (harstroong.yaml)",
+  "description": "File OPSIONAL di repo brand. Menyatakan CEO, agent, runtime, dan kanal secara eksplisit sehingga discovery tidak perlu menebak. Tidak berisi secret; hanya nama/ID publik dan nama secret.",
+  "type": "object",
+  "required": ["manifest", "brand", "agents", "runtimes"],
+  "additionalProperties": false,
+  "properties": {
+    "manifest": { "const": "harstroong/v1" },
+    "brand": {
+      "type": "object",
+      "required": ["key", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,40}$" },
+        "name": { "type": "string" },
+        "ceo": { "type": "string", "description": "agent key CEO" },
+        "timezone": { "type": "string" },
+        "max_run_minutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["key", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$" },
+          "name": { "type": "string" },
+          "title": { "type": "string" },
+          "model": { "type": "string" },
+          "runtime_refs": {
+            "type": "array",
+            "description": "Cara mengenali agent di runtime: {adapter, external_id}",
+            "items": { "type": "object", "required": ["adapter", "external_id"], "additionalProperties": false, "properties": { "adapter": { "type": "string" }, "external_id": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "runtimes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["adapter"],
+        "additionalProperties": false,
+        "properties": {
+          "adapter": { "enum": ["github-actions", "claude-managed-agents", "n8n", "http-api", "database", "brand-gateway", "hcp-push"] },
+          "workflows": { "type": "array", "items": { "type": "object", "required": ["name", "role"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "role": { "enum": ["agent-runtime", "scheduler", "publisher", "system"] }, "agents": { "type": "array", "items": { "type": "string" } } } } },
+          "base_url": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "state": {
+      "type": "array",
+      "items": { "type": "object", "required": ["path"], "additionalProperties": false, "properties": { "path": { "type": "string" }, "branch": { "type": "string" }, "kind": { "enum": ["status", "tasks", "costs", "production", "reports", "chat"] } } }
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commands": { "type": "object", "additionalProperties": false, "properties": { "adapter": { "type": "string" }, "allowed": { "type": "array", "items": { "type": "string" } } } },
+        "ceo": { "type": "object", "additionalProperties": false, "properties": { "adapter": { "type": "string" }, "reply_source": { "type": "string" } } },
+        "reports": { "type": "object", "additionalProperties": false, "properties": { "path": { "type": "string" }, "schedule": { "type": "string" } } }
+      }
+    }
+  }
+}

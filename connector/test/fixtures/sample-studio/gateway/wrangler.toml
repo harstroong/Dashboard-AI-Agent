@@ -1,0 +1,3 @@
+name = "sample-gateway"
+[triggers]
+crons = ["*/5 * * * *"]

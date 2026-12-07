@@ -5,10 +5,11 @@
   "description": "Harstroong AI Headquarters - Phase 00 contracts and adapters",
   "type": "module",
   "scripts": {
-    "test": "node contracts/test/validate.mjs && python3 db/test_schema.py"
+    "test": "node tools/secret_scan.mjs && node contracts/test/validate.mjs && node connector/test/connector.test.mjs && python3 db/test_schema.py"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
-    "ajv-formats": "^3.0.1"
+    "ajv-formats": "^3.0.1",
+    "js-yaml": "^4.3.3"
   }
 }

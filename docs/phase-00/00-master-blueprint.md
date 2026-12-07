@@ -3,6 +3,19 @@
 **Proyek:** Harstroong — AI Headquarters · **Owner/CEO:** Hari · **Repo:** `harstroong/dashboard-ai-agent` (publik)
 **Tagline:** One Command. Infinite Possibilities. · **Versi blueprint:** 1.0 (Phase 00, 8 Des 2026)
 
+## 0. Revisi 8 Des 2026 — Master Architecture Correction
+Tujuan utama dipertegas: Harstroong **menghubungkan AI Agent yang sudah berjalan di repository berbeda** ke satu
+dashboard. Konsekuensi yang mengubah blueprint v1:
+1. **Repo ≠ bukti aktivitas.** Status agent diambil dari runtime asli (GitHub Actions, Claude Managed Agents, n8n, API
+   brand) lewat webhook + polling rekonsiliasi. File status di repo hanya konteks (*last known*).
+2. **Universal Studio Connector** (adapter modular + discovery otomatis + alur Add New Brand 7 langkah) menjadi inti
+   sistem. Detail: `16-universal-studio-connector.md`.
+3. **Komunikasi dua arah & kanal CEO**: owner berbicara ke CEO tiap brand lewat kanal resmi brand; HQ tidak
+   menggantikan CEO. Laporan eksekutif brand diagregasi.
+4. **Satu Event Gateway & satu Central Registry**, protokol standar HCP v1 (event, command, manifest `harstroong.yaml`).
+5. Evaluasi kemampuan Claude Chat/Artifacts/MCP/GitHub/n8n/API/webhook/cloud: `17-capability-evaluation.md`.
+6. Urutan kerja: integrasi aktual dulu, tampilan dashboard belakangan (`11-roadmap.md`).
+
 ## 1. Apa yang dibangun
 Satu dashboard cloud untuk memantau, mengelola, dan memberi instruksi ke semua AI Studio dan AI Agent milik owner.
 Studio tetap jalan sendiri-sendiri; HQ hanya **membaca status** dan **mengirim perintah lewat jalur resmi studio**.
@@ -35,11 +48,13 @@ Studio tetap jalan sendiri-sendiri; HQ hanya **membaca status** dan **mengirim p
 1. **Runtime:** 1 Cloudflare Worker `harstroong-hq` = API gateway + backend + penyaji web app (static assets).
 2. **Database pusat:** Cloudflare D1 (SQLite serverless, free 5 GB/akun, 500 MB/DB). Supabase ditolak untuk v1 karena
    free plan di-pause setelah 7 hari aktivitas rendah dan menambah vendor kedua.
-3. **Ingestion dua mode:** *push* (studio kirim event bertanda tangan HMAC) dan *pull adapter* (HQ membaca sumber status
-   studio). GeoKaizen mulai dengan pull read-only → nol perubahan di GeoKaizen.
-4. **Monitoring:** 1 Cron Trigger tiap 5 menit menjalankan semua job (pull, cek heartbeat, alert, rollup harian).
-5. **Perintah:** tabel `commands` + router per studio. Default *pull model* (studio mengambil perintahnya sendiri) agar HQ
-   tidak memegang token tulis ke repo studio. GeoKaizen memakai mekanisme inbox yang sudah ada (Phase 04, izin owner).
+3. **Ingestion = Event Gateway tunggal** untuk webhook runtime (GitHub, Managed Agents, n8n), push HCP dari brand, dan
+   hasil polling adapter. Semua dinormalisasi ke HCP event, idempoten, ditandai level bukti (E0–E3).
+4. **Monitoring:** webhook real-time + 1 Cron Trigger tiap 5 menit untuk rekonsiliasi, uji koneksi, jadwal terlewat,
+   heartbeat, alert, rollup harian.
+5. **Perintah & CEO:** Command Router dengan matriks izin per brand, approval untuk risiko tinggi, audit. Jalur kirim
+   utama = **brand gateway** (endpoint HCP di console/API brand, auth HMAC); `git-inbox` hanya bila disetujui owner.
+   GitHub diakses lewat **GitHub App "Harstroong HQ"** (read-only, token pendek, webhook terpusat).
 6. **Auth owner:** Cloudflare Access (OTP email, gratis ≤50 user) + verifikasi JWT Access di Worker.
 7. **Notifikasi:** Bot Telegram baru khusus HQ (terpisah dari bot GeoKaizen).
 8. **Keuangan:** setiap angka diberi label `actual` / `estimate` / `unavailable`. Profit bersih hanya dihitung bila

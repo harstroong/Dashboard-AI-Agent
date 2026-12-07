@@ -2,10 +2,11 @@
 
 **One Command. Infinite Possibilities.**
 
-Pusat kendali terpusat untuk semua AI Studio dan AI Agent milik Harstroong. Satu dashboard memantau, mengelola, dan
-memberi instruksi ke banyak studio. Tiap studio tetap independen dan terhubung lewat satu kontrak integrasi standar.
+Pusat kendali yang **menghubungkan** AI Agent yang sudah berjalan di banyak repository dan brand ke satu dashboard.
+Tidak membuat ulang agent, tidak menggabungkan repo, tidak mengambil alih CEO brand. Status diambil dari runtime asli
+(GitHub Actions, Claude Managed Agents, n8n, API brand) lewat Universal Studio Connector.
 
-> Status: **Phase 00 — Master Blueprint & Architecture** (perencanaan, belum ada kode produksi).
+> Status: **Phase 00 — Master Blueprint & Architecture, revisi 2** (arsitektur integrasi aktual; belum ada deploy).
 
 ## Dokumen Phase 00
 
@@ -27,6 +28,8 @@ memberi instruksi ke banyak studio. Tiap studio tetap independen dan terhubung l
 | 14 | Risk Assessment | [docs/phase-00/13-risk-assessment.md](docs/phase-00/13-risk-assessment.md) |
 | 15 | Acceptance Criteria | [docs/phase-00/14-acceptance-criteria.md](docs/phase-00/14-acceptance-criteria.md) |
 | 16 | Interactive Prototype | [docs/phase-00/15-prototype.md](docs/phase-00/15-prototype.md) |
+| ★ | Universal Studio Connector (inti) | [docs/phase-00/16-universal-studio-connector.md](docs/phase-00/16-universal-studio-connector.md) + [connector/](connector/) |
+| ★ | Evaluasi kemampuan platform | [docs/phase-00/17-capability-evaluation.md](docs/phase-00/17-capability-evaluation.md) |
 | — | Laporan & self-audit | [docs/phase-00/PHASE-00-REPORT.md](docs/phase-00/PHASE-00-REPORT.md) |
 
 ## Aturan repo ini (repo PUBLIK)

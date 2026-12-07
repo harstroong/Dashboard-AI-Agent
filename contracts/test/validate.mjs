@@ -2,6 +2,7 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { readFileSync, existsSync } from 'node:fs';
+import yaml from 'js-yaml';
 import { mapGeoKaizen } from '../../adapters/geokaizen.mjs';
 import { deriveAgentStatus } from '../../adapters/status.mjs';
 
@@ -12,6 +13,7 @@ addFormats(ajv);
 const snap = ajv.compile(load('contracts/schemas/studio-snapshot.v1.json'));
 const evt = ajv.compile(load('contracts/schemas/event.v1.json'));
 const cmd = ajv.compile(load('contracts/schemas/command.v1.json'));
+const man = ajv.compile(load('contracts/schemas/brand-manifest.v1.json'));
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`); };
@@ -21,6 +23,10 @@ check('contoh snapshot valid', snap(load('contracts/examples/studio-snapshot.exa
 for (const e of load('contracts/examples/events.example.json')) check(`event ${e.type} valid`, evt(e), errs(evt));
 check('run.finished tanpa status ditolak', !evt({ contract: 'hq.event/v1', event_id: 'x-12345678', type: 'run.finished', studio: 'abc', occurred_at: '2030-01-01T00:00:00Z', data: { run_id: 'r' } }));
 check('command contoh valid', cmd({ contract: 'hq.command/v1', command_id: 'CMD-01J0000000AAAA', studio: 'geokaizen', agent: 'selena', type: 'check', priority: 2, payload: {}, created_at: '2030-01-01T00:00:00Z', expires_at: '2030-01-02T00:00:00Z', created_by: 'owner', approved_by: null }), errs(cmd));
+
+check('manifest harstroong.yaml contoh valid', man(yaml.load(readFileSync(new URL('contracts/examples/harstroong.example.yaml', root), 'utf8'))), errs(man));
+check('event ceo.message valid', evt({ contract: 'hq.event/v1', event_id: 'b:msg:00000001', type: 'ceo.message', studio: 'contoh-studio', agent: 'boss', occurred_at: '2030-01-01T00:00:00Z', source: 'brand-gateway', evidence: 'push', data: { message_id: 'm1', text: 'halo' } }), errs(evt));
+check('event ceo.reply tanpa teks ditolak', !evt({ contract: 'hq.event/v1', event_id: 'b:msg:00000002', type: 'ceo.reply', studio: 'contoh-studio', occurred_at: '2030-01-01T00:00:00Z', data: { message_id: 'm1' } }));
 
 const fx = mapGeoKaizen(load('contracts/test/fixtures/geokaizen-data.fixture.json'));
 check('adapter GeoKaizen (fixture) -> snapshot valid', snap(fx), errs(snap));

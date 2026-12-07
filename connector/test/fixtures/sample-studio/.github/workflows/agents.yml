@@ -1,0 +1,15 @@
+# Contoh studio sintetis: menjalankan agent saat ada file inbox.
+name: agents
+on:
+  push:
+    paths: ['inbox/*.json']
+  schedule:
+    - cron: '0 */6 * * *'
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python run.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
