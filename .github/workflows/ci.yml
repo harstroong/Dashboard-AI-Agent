@@ -1,0 +1,23 @@
+# CI Phase 00: hanya tes offline + secret scan. Tidak ada deploy, tidak ada secret yang dipakai.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Secret scan (repo publik)
+        run: node tools/secret_scan.mjs
+      - name: Kontrak, adapter, status
+        run: node contracts/test/validate.mjs
+      - name: Skema D1 di SQLite
+        run: python3 db/test_schema.py

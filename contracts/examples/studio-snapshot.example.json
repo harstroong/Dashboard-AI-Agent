@@ -1,0 +1,20 @@
+{
+  "contract": "hq.studio-snapshot/v1",
+  "generated_at": "2030-01-01T00:00:00Z",
+  "studio": {"key": "contoh-studio", "name": "Contoh Studio", "phase": "operational", "paused": false, "max_run_minutes": 20},
+  "agents": [
+    {"key": "writer", "name": "Writer", "title": "Script Writer", "model": "claude-haiku-5-5", "effort": "low",
+     "budget": {"monthly_cap_usd": 5, "spent_month_usd": 0.4, "month": "2029-12", "data_quality": "actual"},
+     "current_task": {"id": "T-9", "title": "Tulis naskah episode 3", "status": "in_progress"},
+     "last_activity": {"at": "2029-12-31T23:50:00Z", "summary": "naskah episode 2 selesai"}}
+  ],
+  "runs": [{"id": "run-77", "agent": "writer", "kind": "schedule", "status": "running", "started_at": "2029-12-31T23:55:00Z", "finished_at": null, "cost_usd": null, "agent_costs": {}, "summary": null, "error": null}],
+  "tasks": [{"id": "T-9", "title": "Tulis naskah episode 3", "agent": "writer", "status": "in_progress", "priority": 2}],
+  "production": [{"uid": "EP-003", "title": "Episode 3", "category": null, "stage": "script", "qc_status": "pending", "platforms": {}}],
+  "costs": {"currency": "USD", "cycle_total_usd": 0.4, "cycle_cap_usd": 20, "daily_cap_usd": 1, "daily": [{"date": "2029-12-31", "usd": 0.4}], "data_quality": "actual"},
+  "revenue": {"month_to_date_usd": null, "data_quality": "unavailable", "note": "belum monetisasi"},
+  "metrics": [{"name": "youtube.subscribers", "value": 120, "unit": null, "as_of": "2029-12-31", "data_quality": "actual"}],
+  "approvals": [],
+  "integrations": [{"name": "youtube.publish", "status": "ok", "detail": null}],
+  "errors": []
+}

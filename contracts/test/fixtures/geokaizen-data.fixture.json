@@ -1,0 +1,26 @@
+{
+  "generated_at": "2030-01-01T00:00:00+00:00",
+  "project": "FIXTURE",
+  "studio": {"paused": false, "reason": "", "phase": "operational", "schedule_enabled": false, "auto_publish": true, "auto_reply": false, "api_key": true},
+  "budget": {"today": 0.5, "cycle": 10.0, "cycle_cap": 90.0, "daily_cap": 3.0},
+  "daily_cost": [["2029-12-30", 1.0], ["2029-12-31", 0.5]],
+  "agents": [
+    {"key": "alpha", "name": "Alpha", "title": "Director", "model": "model-a", "effort": "medium", "month_spend": 1.5, "budget": {"month": "2029-12", "monthly_cap": 5.0}, "current": "Tunggu keputusan Owner", "current_status": "blocked", "last": {"time": "2029-12-31T10:00:00Z", "task": "koordinasi", "result": "selesai"}},
+    {"key": "beta", "name": "Beta", "title": "Research", "model": "model-b", "effort": "low", "month_spend": 0.2, "budget": {"month": "2029-12", "monthly_cap": 2.0}, "current": null, "current_status": null, "last": null}
+  ],
+  "queue": [
+    {"id": "Q-1", "title": "Minta konfirmasi Owner", "owner_agent": "Alpha", "status": "blocked", "priority": 1, "updated": "2029-12-31", "note": "Menunggu Owner"},
+    {"id": "Q-2", "title": "Cek sumber", "owner_agent": "Beta", "status": "todo", "priority": 3, "updated": "2029-12-31", "note": null}
+  ],
+  "runs": [
+    {"run_id": "R-1", "kind": "chat", "agent": "alpha", "status": "done", "cost_usd": 0.3, "agent_costs": {"alpha": 0.3}, "console_url": "https://example.invalid/should-be-dropped", "started_at": "2029-12-31T23:00:00+00:00", "reason": "ok", "summary": "ringkasan"},
+    {"run_id": "R-2", "kind": "test", "agent": "beta", "status": "budget_reached", "cost_usd": 0.9, "agent_costs": {"beta": 0.9}, "started_at": "2029-12-31T20:00:00+00:00", "reason": "budget_reached", "summary": null}
+  ],
+  "episodes": [
+    {"uid": "CAT01-ID-EP001", "cat": 1, "title": "Contoh 1", "youtube": "uploaded", "facebook": "uploaded"},
+    {"uid": "CAT11-ID-EP015", "cat": 11, "title": "Contoh 2", "youtube": "not_uploaded", "facebook": "not_uploaded"}
+  ],
+  "stock": {"holds": {"CAT11-ID-EP015": "QC FAIL"}, "auth": {"youtube": {"status": "ok"}, "facebook": {"status": "ok"}}, "ready": 1},
+  "analytics": {"fetched_at": "2029-12-31T00:00:00+00:00", "youtube": {"status": "ok", "channel": {"subscribers": "100", "views_total": "1000", "videos": "2"}}, "facebook": {"status": "auth_error"}},
+  "errors": ["R-2: budget_reached"]
+}

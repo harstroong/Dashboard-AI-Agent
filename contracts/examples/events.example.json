@@ -1,0 +1,7 @@
+[
+  {"contract": "hq.event/v1", "event_id": "contoh-studio:hb:20300101T0000", "type": "heartbeat", "studio": "contoh-studio", "agent": null, "occurred_at": "2030-01-01T00:00:00Z", "data": {"interval_sec": 300}},
+  {"contract": "hq.event/v1", "event_id": "contoh-studio:run-77:start", "type": "run.started", "studio": "contoh-studio", "agent": "writer", "occurred_at": "2029-12-31T23:55:00Z", "data": {"run_id": "run-77", "kind": "schedule", "task_id": "T-9"}},
+  {"contract": "hq.event/v1", "event_id": "contoh-studio:run-77:end", "type": "run.finished", "studio": "contoh-studio", "agent": "writer", "occurred_at": "2030-01-01T00:07:00Z", "data": {"run_id": "run-77", "status": "done", "cost_usd": 0.12, "summary": "naskah episode 3 selesai"}},
+  {"contract": "hq.event/v1", "event_id": "contoh-studio:cmd:CMD-01J0000000AAAA:ack", "type": "command.ack", "studio": "contoh-studio", "agent": null, "occurred_at": "2030-01-01T00:01:00Z", "data": {"command_id": "CMD-01J0000000AAAA"}},
+  {"contract": "hq.event/v1", "event_id": "contoh-studio:alert:quota", "type": "alert", "studio": "contoh-studio", "agent": null, "occurred_at": "2030-01-01T00:02:00Z", "data": {"severity": "warning", "message": "Kuota API YouTube 80%"}}
+]

@@ -1,0 +1,14 @@
+{
+  "name": "harstroong-hq",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Harstroong AI Headquarters - Phase 00 contracts and adapters",
+  "type": "module",
+  "scripts": {
+    "test": "node contracts/test/validate.mjs && python3 db/test_schema.py"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}
